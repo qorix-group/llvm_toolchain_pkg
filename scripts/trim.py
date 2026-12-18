@@ -9,7 +9,7 @@
 
 The archive holds the files the recipe keeps, the targets of their symlinks, the shared libraries the kept
 binaries load from the distribution's lib/, LLVM's license and a MANIFEST.json.
-It is packed with fixed ownership, timestamps and file order, so one recipe always gives the same bytes.
+It is packed with fixed ownership, timestamps and file order, so one recipe always gives the same uncompressed tar.
 
 Usage: trim.py versions/19.1.1.toml --out out [--upstream-file LLVM-19.1.1-Linux-X64.tar.xz]
 """
@@ -127,11 +127,11 @@ def stage(root: Path, files: set[str], staging: Path) -> None:
             shutil.copy2(source, target)
 
 
-def pack(staging_parent: Path, name: str, archive: Path) -> None:
-    """Writes a reproducible .tar.zst: sorted names, epoch timestamps, root ownership, no extended headers.
+def pack(staging_parent: Path, name: str, archive: Path) -> str:
+    """Writes a .tar.zst with sorted names, epoch timestamps, root ownership and no extended headers.
 
-    zstd compresses a file rather than a pipe: with the input size known up front its output is the same on every
-    machine, while a piped input gives bytes that differ between machines.
+    Returns the sha256 of the uncompressed tar, which is the same on every machine for one recipe.
+    The compressed bytes can differ between zstd versions, so a rebuild is compared by this digest.
     """
     for directory, _, _ in os.walk(staging_parent / name):
         os.chmod(directory, 0o755)
@@ -153,8 +153,10 @@ def pack(staging_parent: Path, name: str, archive: Path) -> None:
         ],
         check=True,
     )
+    content_sha256 = sha256_of(tarball)
     subprocess.run(["zstd", "-19", "-T0", "-q", "-f", "-o", str(archive), str(tarball)], check=True)
     tarball.unlink()
+    return content_sha256
 
 
 def main() -> None:
@@ -192,14 +194,14 @@ def main() -> None:
         }
         (staging / name / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
         print(f"Packing {len(files)} files into {archive.name}", flush=True)
-        pack(staging, name, archive)
+        content_sha256 = pack(staging, name, archive)
 
     digest = sha256_of(archive)
     (args.out / f"{archive.name}.sha256").write_text(f"{digest}  {archive.name}\n")
-    print(f"{archive}: {archive.stat().st_size / 1e6:.0f} MB, sha256 {digest}")
+    print(f"{archive}: {archive.stat().st_size / 1e6:.0f} MB, sha256 {digest}, uncompressed sha256 {content_sha256}")
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-            output.write(f"name={name}\narchive={archive}\nsha256={digest}\n")
+            output.write(f"name={name}\narchive={archive}\nsha256={digest}\ncontent_sha256={content_sha256}\n")
 
 
 if __name__ == "__main__":

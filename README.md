@@ -25,8 +25,9 @@ Each archive contains a `MANIFEST.json` with the upstream URL and sha256, the fi
 
 The workflow publishes a recipe from `main` when its release does not exist yet.
 A published release never changes, because consumers pin its sha256.
-The archive is reproducible: the same recipe and upstream archive always give the same bytes.
-For a recipe whose release exists, the workflow rebuilds it and fails if the result differs from the published sha256, so a change to a recipe always needs a new revision.
+The archive is reproducible: the same recipe and upstream archive always give the same uncompressed tar.
+The compressed bytes can differ between zstd versions, so the published `.tar.zst` and its sha256 are the reference consumers pin.
+For a recipe whose release exists, the workflow rebuilds it and fails if its contents differ from the published archive's, so a change to a recipe always needs a new revision.
 
 ## Adding a file to an archive
 

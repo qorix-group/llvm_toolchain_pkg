@@ -7,7 +7,9 @@
 
 # Builds and smoke-tests the archive of every recipe in versions/.
 # On main, a recipe whose release does not exist yet is published as llvm-<version>-trim.<revision>.
-# A recipe whose release exists must rebuild to the published sha256, so a change to `keep` without a revision bump fails.
+# A recipe whose release exists must rebuild to the published archive's uncompressed contents,
+# so a change to the archive without a revision bump fails.
+# The compressed bytes are not compared: they can differ between zstd versions.
 name: Build and release
 
 on:
@@ -75,14 +77,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ steps.trim.outputs.name }}
           SHA256: ${{ steps.trim.outputs.sha256 }}
+          CONTENT_SHA256: ${{ steps.trim.outputs.content_sha256 }}
           RECIPE: ${{ matrix.recipe }}
         run: |-
           set -euo pipefail
           if gh release view "${NAME}" > /dev/null 2>&1; then
-            gh release download "${NAME}" --pattern "${NAME}.tar.zst.sha256" --output published.sha256
-            published="$(cut -d' ' -f1 published.sha256)"
-            if [[ "${published}" != "${SHA256}" ]]; then
-              echo "::error::${RECIPE} rebuilds to ${SHA256}, but ${NAME} is published with ${published}; bump its revision."
+            gh release download "${NAME}" --pattern "${NAME}.tar.zst" --output published.tar.zst
+            published="$(zstd -dc published.tar.zst | sha256sum | cut -d' ' -f1)"
+            if [[ "${published}" != "${CONTENT_SHA256}" ]]; then
+              echo "::error::${RECIPE} rebuilds to contents ${CONTENT_SHA256}, but ${NAME} is published with ${published}; bump its revision."
               exit 1
             fi
             echo "${NAME} is already published with this content."
