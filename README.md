@@ -58,12 +58,23 @@ scripts/smoke_test.sh out/llvm-19.1.1-trim.3.tar.zst
 The script needs Python 3.11 or later, `xz`, `zstd`, GNU `tar` and `readelf`, and about 12 GB of free disk.
 `--upstream-file` takes an upstream archive already on disk, such as the copy in the Bazel repository cache, and checks it against the recipe's sha256.
 
-## Access
+## Downloading
 
-The repository is private, so a download needs a GitHub token with read access to it.
-Qorix CI uses the `SCORE_GITHUB_TOKEN` secret, the same token that downloads `qorix-group/qnx_sdp_pkg`.
-The release asset ID for a download URL is listed by:
+Releases are public: a consumer downloads the archive from its release URL, which needs no token.
 
-```bash
-gh api repos/qorix-group/llvm_toolchain_pkg/releases/tags/llvm-19.1.1-trim.3 --jq '.assets[] | [.id, .name] | @tsv'
+```text
+https://github.com/qorix-group/llvm_toolchain_pkg/releases/download/llvm-19.1.1-trim.3/llvm-19.1.1-trim.3.tar.zst
 ```
+
+With `toolchains_llvm`, the URL, the sha256 and the strip prefix go into the `urls`, `sha256` and `strip_prefix` attributes of `llvm.toolchain`.
+
+## Changes and releases
+
+Every change to `main` goes through a reviewed pull request, and the `All recipes built` check must pass.
+Tags cannot be moved or deleted, and a published release cannot be changed.
+A broken release is fixed by publishing the next revision, never by replacing the old one.
+
+## License
+
+The scripts, recipes and workflow of this repository are licensed under the Apache License 2.0, see `LICENSE`.
+The archives contain unmodified LLVM binaries, which are licensed under the Apache License 2.0 with LLVM Exceptions; every archive carries that license as `LICENSE.TXT`.

@@ -1,9 +1,5 @@
-# Copyright (c) 2026 Qorix GmbH. All rights reserved.
-#
-# This file is proprietary and confidential. Unauthorized copying,
-# modification, distribution, or use of this file, via any medium,
-# is strictly prohibited without the prior written permission of
-# Qorix GmbH.
+# Copyright (c) 2026 Qorix GmbH.
+# SPDX-License-Identifier: Apache-2.0
 
 # LLVM 19.1.1 for Linux x86_64: the toolchain behind clang-tidy, clang-format and the clang sanitizer builds.
 # The archive is released as llvm-<llvm_version>-trim.<revision>; any change to the archive bumps `revision`.

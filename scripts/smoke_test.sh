@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 Qorix GmbH. All rights reserved.
-#
-# This file is proprietary and confidential. Unauthorized copying,
-# modification, distribution, or use of this file, via any medium,
-# is strictly prohibited without the prior written permission of
-# Qorix GmbH.
+# Copyright (c) 2026 Qorix GmbH.
+# SPDX-License-Identifier: Apache-2.0
 #
 # Checks a trimmed LLVM archive the way its consumers use it: every kept binary starts, C++ compiles and links
 # with lld, ASan, UBSan and TSan report with symbolized frames, coverage reports, and clang-tidy and clang-format work.
