@@ -9,7 +9,7 @@
 # The archive is released as llvm-<llvm_version>-trim.<revision>; any change to the archive bumps `revision`.
 
 llvm_version = "19.1.1"
-revision = 2
+revision = 3
 platform = "linux-x86_64"
 
 [upstream]
@@ -45,9 +45,12 @@ paths = [
     "bin/llvm-profdata",
     "bin/llvm-cxxfilt",
     # Static analysis and formatting.
+    # toolchains_llvm links clangd into every toolchain and aliases clang-apply-replacements, so both must exist.
     "bin/clang-tidy",
+    "bin/clang-apply-replacements",
     "bin/clang-format",
     "bin/git-clang-format",
+    "bin/clangd",
     "share/clang/**",
     # Clang's resource directory: builtin headers and the sanitizer and profile runtimes.
     "lib/clang/**",

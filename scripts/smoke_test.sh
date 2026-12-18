@@ -44,6 +44,15 @@ expect_report() {
   ! "$@" > report.log 2>&1 && grep -Eq "${pattern}" report.log
 }
 
+# Every distribution file toolchains_llvm 1.8.0 names (toolchain/internal/common.bzl, toolchain/aliases.bzl and
+# toolchain/BUILD.llvm_repo.tpl), except lib/libomp.so, which the official release does not ship either.
+# A missing one fails each compile action of the toolchain, not just the target that uses it.
+for path in bin/clang bin/clang++ bin/clang-cpp bin/ld.lld bin/llvm-ar bin/llvm-as bin/llvm-dwp bin/llvm-nm \
+  bin/llvm-objcopy bin/llvm-objdump bin/llvm-strip bin/llvm-profdata bin/llvm-cov bin/llvm-symbolizer \
+  bin/clang-format bin/clang-tidy bin/clangd bin/clang-apply-replacements include/c++/v1 "lib/clang/${version%%.*}/include"; do
+  check "toolchains_llvm finds ${path}" test -e "${llvm}/${path}"
+done
+
 for tool in "${llvm}"/bin/*; do
   case "$(basename "${tool}")" in
     git-clang-format) continue ;;
