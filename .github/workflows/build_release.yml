@@ -1,0 +1,102 @@
+# Copyright (c) 2026 Qorix GmbH. All rights reserved.
+#
+# This file is proprietary and confidential. Unauthorized copying,
+# modification, distribution, or use of this file, via any medium,
+# is strictly prohibited without the prior written permission of
+# Qorix GmbH.
+
+# Builds and smoke-tests the archive of every recipe in versions/.
+# On main, a recipe whose release does not exist yet is published as llvm-<version>-trim.<revision>.
+# A recipe whose release exists must rebuild to the published sha256, so a change to `keep` without a revision bump fails.
+name: Build and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: write
+
+jobs:
+  recipes:
+    name: List recipes
+    runs-on: ubuntu-24.04
+    outputs:
+      recipes: ${{ steps.list.outputs.recipes }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - id: list
+        run: echo "recipes=$(ls versions/*.toml | jq -R -s -c 'split("\n") | map(select(length > 0))')" >> "${GITHUB_OUTPUT}"
+
+  build:
+    name: ${{ matrix.recipe }}
+    needs: recipes
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(needs.recipes.outputs.recipes) }}
+    steps:
+      # The upstream archive extracts to 8 to 12 GB, more than a runner has free by default.
+      - name: Free disk space
+        uses: eclipse-score/more-disk-space@v1.1
+      - uses: actions/checkout@v4.2.2
+      - name: Install tools
+        run: command -v zstd || (sudo apt-get update && sudo apt-get install -y zstd)
+      - name: Read upstream sha256
+        id: upstream
+        run: echo "sha256=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["upstream"]["sha256"])' '${{ matrix.recipe }}')" >> "${GITHUB_OUTPUT}"
+      - name: Cache upstream archive
+        uses: actions/cache@v4.2.3
+        with:
+          path: .cache
+          key: upstream-${{ steps.upstream.outputs.sha256 }}
+      - name: Build trimmed archive
+        id: trim
+        run: python3 scripts/trim.py '${{ matrix.recipe }}' --out out
+      - name: Smoke test
+        run: scripts/smoke_test.sh '${{ steps.trim.outputs.archive }}'
+      - name: Upload archive
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: ${{ steps.trim.outputs.name }}
+          path: out/${{ steps.trim.outputs.name }}.tar.zst*
+          retention-days: 7
+      - name: Publish release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.trim.outputs.name }}
+          SHA256: ${{ steps.trim.outputs.sha256 }}
+          RECIPE: ${{ matrix.recipe }}
+        run: |-
+          set -euo pipefail
+          if gh release view "${NAME}" > /dev/null 2>&1; then
+            gh release download "${NAME}" --pattern "${NAME}.tar.zst.sha256" --output published.sha256
+            published="$(cut -d' ' -f1 published.sha256)"
+            if [[ "${published}" != "${SHA256}" ]]; then
+              echo "::error::${RECIPE} rebuilds to ${SHA256}, but ${NAME} is published with ${published}; bump its revision."
+              exit 1
+            fi
+            echo "${NAME} is already published with this content."
+            exit 0
+          fi
+          upstream_url="$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["upstream"]["url"])' "${RECIPE}")"
+          {
+            echo "Trimmed from ${upstream_url}"
+            echo "(sha256 $(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["upstream"]["sha256"])' "${RECIPE}"))."
+            echo
+            echo "Archive sha256: \`${SHA256}\`"
+            echo "Strip prefix: \`${NAME}\`"
+            echo
+            echo "Recipe: \`${RECIPE}\` at ${GITHUB_SHA}"
+          } > notes.md
+          gh release create "${NAME}" "out/${NAME}.tar.zst" "out/${NAME}.tar.zst.sha256" \
+            --title "${NAME}" --notes-file notes.md --target "${GITHUB_SHA}"
