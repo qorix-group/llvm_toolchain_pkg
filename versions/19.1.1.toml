@@ -6,10 +6,10 @@
 # Qorix GmbH.
 
 # LLVM 19.1.1 for Linux x86_64: the toolchain behind clang-tidy, clang-format and the clang sanitizer builds.
-# The archive is released as llvm-<llvm_version>-trim.<revision>; any change to `keep` bumps `revision`.
+# The archive is released as llvm-<llvm_version>-trim.<revision>; any change to the archive bumps `revision`.
 
 llvm_version = "19.1.1"
-revision = 1
+revision = 2
 platform = "linux-x86_64"
 
 [upstream]

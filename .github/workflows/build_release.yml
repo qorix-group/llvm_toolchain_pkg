@@ -30,7 +30,7 @@ jobs:
     outputs:
       recipes: ${{ steps.list.outputs.recipes }}
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
       - id: list
         run: echo "recipes=$(ls versions/*.toml | jq -R -s -c 'split("\n") | map(select(length > 0))')" >> "${GITHUB_OUTPUT}"
 
@@ -46,14 +46,14 @@ jobs:
       # The upstream archive extracts to 8 to 12 GB, more than a runner has free by default.
       - name: Free disk space
         uses: eclipse-score/more-disk-space@v1.1
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
       - name: Install tools
         run: command -v zstd || (sudo apt-get update && sudo apt-get install -y zstd)
       - name: Read upstream sha256
         id: upstream
         run: echo "sha256=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["upstream"]["sha256"])' '${{ matrix.recipe }}')" >> "${GITHUB_OUTPUT}"
       - name: Cache upstream archive
-        uses: actions/cache@v4.2.3
+        uses: actions/cache@v6.1.0
         with:
           path: .cache
           key: upstream-${{ steps.upstream.outputs.sha256 }}
@@ -64,7 +64,7 @@ jobs:
         run: scripts/smoke_test.sh '${{ steps.trim.outputs.archive }}'
       - name: Upload archive
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v7.0.1
         with:
           name: ${{ steps.trim.outputs.name }}
           path: out/${{ steps.trim.outputs.name }}.tar.zst*

@@ -128,10 +128,15 @@ def stage(root: Path, files: set[str], staging: Path) -> None:
 
 
 def pack(staging_parent: Path, name: str, archive: Path) -> None:
-    """Writes a reproducible .tar.zst: sorted names, epoch timestamps, root ownership, no extended headers."""
+    """Writes a reproducible .tar.zst: sorted names, epoch timestamps, root ownership, no extended headers.
+
+    zstd compresses a file rather than a pipe: with the input size known up front its output is the same on every
+    machine, while a piped input gives bytes that differ between machines.
+    """
     for directory, _, _ in os.walk(staging_parent / name):
         os.chmod(directory, 0o755)
-    tar = subprocess.Popen(
+    tarball = staging_parent / f"{name}.tar"
+    subprocess.run(
         [
             "tar",
             "--sort=name",
@@ -143,15 +148,13 @@ def pack(staging_parent: Path, name: str, archive: Path) -> None:
             "-C",
             str(staging_parent),
             "-cf",
-            "-",
+            str(tarball),
             name,
         ],
-        stdout=subprocess.PIPE,
+        check=True,
     )
-    subprocess.run(["zstd", "-19", "-T0", "-q", "-f", "-o", str(archive)], stdin=tar.stdout, check=True)
-    tar.stdout.close()
-    if tar.wait() != 0:
-        sys.exit("tar failed to pack the staging tree")
+    subprocess.run(["zstd", "-19", "-T0", "-q", "-f", "-o", str(archive), str(tarball)], check=True)
+    tarball.unlink()
 
 
 def main() -> None:

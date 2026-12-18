@@ -51,7 +51,7 @@ The upstream sha256 of an LLVM release is listed in `toolchain/distributions/git
 
 ```bash
 python3 scripts/trim.py versions/19.1.1.toml --out out
-scripts/smoke_test.sh out/llvm-19.1.1-trim.1.tar.zst
+scripts/smoke_test.sh out/llvm-19.1.1-trim.2.tar.zst
 ```
 
 The script needs Python 3.11 or later, `xz`, `zstd`, GNU `tar` and `readelf`, and about 12 GB of free disk.
@@ -64,5 +64,5 @@ Qorix CI uses the `SCORE_GITHUB_TOKEN` secret, the same token that downloads `qo
 The release asset ID for a download URL is listed by:
 
 ```bash
-gh api repos/qorix-group/llvm_toolchain_pkg/releases/tags/llvm-19.1.1-trim.1 --jq '.assets[] | [.id, .name] | @tsv'
+gh api repos/qorix-group/llvm_toolchain_pkg/releases/tags/llvm-19.1.1-trim.2 --jq '.assets[] | [.id, .name] | @tsv'
 ```
