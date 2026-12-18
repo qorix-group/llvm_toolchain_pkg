@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Qorix GmbH. All rights reserved.
-#
-# This file is proprietary and confidential. Unauthorized copying,
-# modification, distribution, or use of this file, via any medium,
-# is strictly prohibited without the prior written permission of
-# Qorix GmbH.
+# Copyright (c) 2026 Qorix GmbH.
+# SPDX-License-Identifier: Apache-2.0
 """Builds a trimmed LLVM archive from an upstream release, as one recipe in versions/ describes it.
 
 The archive holds the files the recipe keeps, the targets of their symlinks, the shared libraries the kept

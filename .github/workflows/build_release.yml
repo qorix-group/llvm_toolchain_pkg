@@ -1,9 +1,5 @@
-# Copyright (c) 2026 Qorix GmbH. All rights reserved.
-#
-# This file is proprietary and confidential. Unauthorized copying,
-# modification, distribution, or use of this file, via any medium,
-# is strictly prohibited without the prior written permission of
-# Qorix GmbH.
+# Copyright (c) 2026 Qorix GmbH.
+# SPDX-License-Identifier: Apache-2.0
 
 # Builds and smoke-tests the archive of every recipe in versions/.
 # On main, a recipe whose release does not exist yet is published as llvm-<version>-trim.<revision>.
@@ -32,7 +28,7 @@ jobs:
     outputs:
       recipes: ${{ steps.list.outputs.recipes }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: list
         run: echo "recipes=$(ls versions/*.toml | jq -R -s -c 'split("\n") | map(select(length > 0))')" >> "${GITHUB_OUTPUT}"
 
@@ -47,15 +43,15 @@ jobs:
     steps:
       # The upstream archive extracts to 8 to 12 GB, more than a runner has free by default.
       - name: Free disk space
-        uses: eclipse-score/more-disk-space@v1.1
-      - uses: actions/checkout@v7.0.1
+        uses: eclipse-score/more-disk-space@3fac5780033e636b114cf69e891dc19d640855c2 # v1.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install tools
         run: command -v zstd || (sudo apt-get update && sudo apt-get install -y zstd)
       - name: Read upstream sha256
         id: upstream
         run: echo "sha256=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["upstream"]["sha256"])' '${{ matrix.recipe }}')" >> "${GITHUB_OUTPUT}"
       - name: Cache upstream archive
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: upstream-${{ steps.upstream.outputs.sha256 }}
@@ -66,7 +62,7 @@ jobs:
         run: scripts/smoke_test.sh '${{ steps.trim.outputs.archive }}'
       - name: Upload archive
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ${{ steps.trim.outputs.name }}
           path: out/${{ steps.trim.outputs.name }}.tar.zst*
@@ -101,5 +97,16 @@ jobs:
             echo
             echo "Recipe: \`${RECIPE}\` at ${GITHUB_SHA}"
           } > notes.md
+          # Releases are immutable once published, so the assets go onto a draft that is published afterwards.
           gh release create "${NAME}" "out/${NAME}.tar.zst" "out/${NAME}.tar.zst.sha256" \
-            --title "${NAME}" --notes-file notes.md --target "${GITHUB_SHA}"
+            --draft --title "${NAME}" --notes-file notes.md --target "${GITHUB_SHA}"
+          gh release edit "${NAME}" --draft=false
+
+  # The one check the main branch ruleset requires; it passes only when every recipe built and passed its smoke test.
+  all-recipes:
+    name: All recipes built
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.build.result }}" = success
