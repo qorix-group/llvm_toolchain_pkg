@@ -5,6 +5,7 @@
 # On main, a recipe whose release does not exist yet is published as llvm-<version>-trim.<revision>.
 # A recipe whose release exists must rebuild to the published archive's uncompressed contents,
 # so a change to the archive without a revision bump fails.
+# scripts/publish_release.sh stops on a tag without a release or a failed lookup, instead of publishing again.
 # The compressed bytes are not compared: they can differ between zstd versions.
 name: Build and release
 
@@ -75,32 +76,7 @@ jobs:
           SHA256: ${{ steps.trim.outputs.sha256 }}
           CONTENT_SHA256: ${{ steps.trim.outputs.content_sha256 }}
           RECIPE: ${{ matrix.recipe }}
-        run: |-
-          set -euo pipefail
-          if gh release view "${NAME}" > /dev/null 2>&1; then
-            gh release download "${NAME}" --pattern "${NAME}.tar.zst" --output published.tar.zst
-            published="$(zstd -dc published.tar.zst | sha256sum | cut -d' ' -f1)"
-            if [[ "${published}" != "${CONTENT_SHA256}" ]]; then
-              echo "::error::${RECIPE} rebuilds to contents ${CONTENT_SHA256}, but ${NAME} is published with ${published}; bump its revision."
-              exit 1
-            fi
-            echo "${NAME} is already published with this content."
-            exit 0
-          fi
-          upstream_url="$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["upstream"]["url"])' "${RECIPE}")"
-          {
-            echo "Trimmed from ${upstream_url}"
-            echo "(sha256 $(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["upstream"]["sha256"])' "${RECIPE}"))."
-            echo
-            echo "Archive sha256: \`${SHA256}\`"
-            echo "Strip prefix: \`${NAME}\`"
-            echo
-            echo "Recipe: \`${RECIPE}\` at ${GITHUB_SHA}"
-          } > notes.md
-          # Releases are immutable once published, so the assets go onto a draft that is published afterwards.
-          gh release create "${NAME}" "out/${NAME}.tar.zst" "out/${NAME}.tar.zst.sha256" \
-            --draft --title "${NAME}" --notes-file notes.md --target "${GITHUB_SHA}"
-          gh release edit "${NAME}" --draft=false
+        run: scripts/publish_release.sh "${RECIPE}" "${NAME}" "${SHA256}" "${CONTENT_SHA256}" out
 
   # The one check the main branch ruleset requires; it passes only when every recipe built and passed its smoke test.
   all-recipes:

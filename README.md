@@ -13,6 +13,7 @@ The binaries are the LLVM project's own, repacked unchanged.
 | --- | --- |
 | `versions/<llvm version>.toml` | One recipe per LLVM version: the upstream archive and its sha256, the revision, and the paths to keep. |
 | `scripts/trim.py` | Builds the trimmed archive of one recipe. |
+| `scripts/publish_release.sh` | Publishes the archive of one recipe from `main`, or checks the release already published. |
 | `scripts/smoke_test.sh` | Checks an archive: every binary starts, C++ links with lld, ASan, UBSan and TSan report with symbolized frames, coverage reports, clang-tidy and clang-format work. |
 | `licenses/LLVM-LICENSE.TXT` | LLVM's license, shipped in every archive as `LICENSE.TXT`. |
 | `.github/workflows/build_release.yml` | Builds and tests every recipe on pull requests and publishes new revisions from `main`. |
@@ -28,6 +29,8 @@ A published release never changes, because consumers pin its sha256.
 The archive is reproducible: the same recipe and upstream archive always give the same uncompressed tar.
 The compressed bytes can differ between zstd versions, so the published `.tar.zst` and its sha256 are the reference consumers pin.
 For a recipe whose release exists, the workflow rebuilds it and fails if its contents differ from the published archive's, so a change to a recipe always needs a new revision.
+The workflow also fails, without publishing, when a tag exists without a release or when it cannot look the release up.
+After publishing, it checks that the release is immutable and that the asset's digest is the sha256 of the archive it uploaded.
 
 ## Adding a file to an archive
 
