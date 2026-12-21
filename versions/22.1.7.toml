@@ -1,0 +1,55 @@
+# Copyright (c) 2026 Qorix GmbH.
+# SPDX-License-Identifier: Apache-2.0
+
+# LLVM 22.1.7 for Linux x86_64: the toolchain behind the LLVM source-based coverage builds.
+# The archive is released as llvm-<llvm_version>-trim.<revision>; any change to the archive bumps `revision`.
+
+llvm_version = "22.1.7"
+revision = 1
+platform = "linux-x86_64"
+
+[upstream]
+url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.7/LLVM-22.1.7-Linux-X64.tar.xz"
+sha256 = "edb0522b41e261819c06ea437d249f9b8acfa413d3805bc9920eec6fb76ff830"
+strip_prefix = "LLVM-22.1.7-Linux-X64"
+
+# Glob patterns relative to the upstream root; `**` matches across directories.
+# Symlink targets and the shared libraries a kept binary loads from lib/ are added without being listed.
+# toolchains_llvm's generated BUILD file names most of these paths, so a file dropped here can break analysis there.
+[keep]
+paths = [
+    # Compiler drivers and the linker.
+    "bin/clang",
+    "bin/clang++",
+    "bin/clang-cpp",
+    "bin/ld.lld",
+    "bin/ld64.lld",
+    # Binary utilities the cc toolchain configures.
+    "bin/llvm-ar",
+    "bin/llvm-as",
+    "bin/llvm-dwp",
+    "bin/llvm-nm",
+    "bin/llvm-objcopy",
+    "bin/llvm-objdump",
+    "bin/llvm-ranlib",
+    "bin/llvm-readelf",
+    "bin/llvm-strip",
+    # Sanitizer report symbolization and coverage tooling.
+    "bin/llvm-symbolizer",
+    "bin/llvm-addr2line",
+    "bin/llvm-cov",
+    "bin/llvm-profdata",
+    "bin/llvm-cxxfilt",
+    # Static analysis and formatting.
+    # toolchains_llvm links clangd into every toolchain and aliases clang-apply-replacements, so both must exist.
+    "bin/clang-tidy",
+    "bin/clang-apply-replacements",
+    "bin/clang-format",
+    "bin/git-clang-format",
+    "bin/clangd",
+    "share/clang/**",
+    # Clang's resource directory: builtin headers and the sanitizer and profile runtimes.
+    "lib/clang/**",
+    # libc++ headers; toolchains_llvm names include/c++ explicitly.
+    "include/c++/**",
+]
